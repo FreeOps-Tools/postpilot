@@ -6,10 +6,10 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     name: 'LinkedIn',
     icon: '💼',
     color: '#0077b5',
-    maxTextLength: null, // Unlimited
+    maxTextLength: 3000,
     supportsVideo: true,
     supportsImages: true,
-    maxImages: null, // Multiple images supported
+    maxImages: 20,
     maxVideos: 1, // Only one video
     canCombineMedia: false, // Cannot post video + images together
     requiresThreading: false,
@@ -23,7 +23,7 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
     maxTextLength: 280, // Free tier, can be longer for paid
     supportsVideo: true,
     supportsImages: true,
-    maxImages: 4,
+    maxImages: 20,
     maxVideos: 1,
     canCombineMedia: true,
     requiresThreading: true, // Long content needs threading
@@ -74,4 +74,5 @@ export const PLATFORMS: Record<string, PlatformConfig> = {
 };
 
 export const PLATFORM_LIST = Object.values(PLATFORMS);
+
 

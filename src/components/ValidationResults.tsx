@@ -6,77 +6,31 @@ interface ValidationResultsProps {
 }
 
 export default function ValidationResults({ validations }: ValidationResultsProps) {
-  if (validations.length === 0) {
-    return null;
-  }
+  if (!validations.length) return null;
 
   return (
     <div className="validation-results">
-      <h3>Platform Validation Results</h3>
       {validations.map((validation) => {
         const platform = PLATFORMS[validation.platform];
+        const hasWarnings = validation.warnings.length > 0;
+
         return (
-          <div
-            key={validation.platform}
-            className={`validation-card ${validation.isValid ? 'valid' : 'invalid'}`}
-            style={{ borderLeftColor: platform.color }}
-          >
-            <div className="validation-header">
-              <span className="platform-icon">{platform.icon}</span>
-              <h4>{platform.name}</h4>
-              {validation.isValid ? (
-                <span className="status-badge success">✓ Ready to post</span>
-              ) : (
-                <span className="status-badge error">✗ Issues found</span>
-              )}
+          <div className="validation-item" key={validation.platform}>
+            <span className="validation-icon">{platform.icon}</span>
+            <div className="validation-copy">
+              <strong>{platform.name}</strong>
+              <span className={validation.isValid ? (hasWarnings ? 'validation-warning' : 'validation-good') : 'validation-bad'}>
+                {validation.isValid ? (hasWarnings ? 'Review needed' : 'Ready') : 'Needs attention'}
+              </span>
+              {validation.errors.map((error) => <p className="validation-detail error-detail" key={error}>{error}</p>)}
+              {validation.warnings.map((warning) => <p className="validation-detail" key={warning}>{warning}</p>)}
             </div>
-
-            {validation.errors.length > 0 && (
-              <div className="validation-errors">
-                <strong>Errors:</strong>
-                <ul>
-                  {validation.errors.map((error, index) => (
-                    <li key={index}>{error}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {validation.warnings.length > 0 && (
-              <div className="validation-warnings">
-                <strong>Warnings:</strong>
-                <ul>
-                  {validation.warnings.map((warning, index) => (
-                    <li key={index}>{warning}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {validation.adaptedContent && (
-              <div className="validation-adapted">
-                <strong>Content will be adapted:</strong>
-                {validation.adaptedContent.threads && (
-                  <div>
-                    <p>Will be split into {validation.adaptedContent.threads.length} thread(s):</p>
-                    <ol>
-                      {validation.adaptedContent.threads.map((thread, index) => (
-                        <li key={index}>{thread}</li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
-                {validation.adaptedContent.images && (
-                  <p>
-                    {validation.adaptedContent.images.length} image(s) will be posted
-                  </p>
-                )}
-              </div>
-            )}
+            <span className={`validation-indicator ${validation.isValid ? (hasWarnings ? 'indicator-warning' : 'indicator-good') : 'indicator-bad'}`} aria-hidden="true">
+              {validation.isValid ? (hasWarnings ? '!' : '✓') : '!'}
+            </span>
           </div>
         );
       })}
     </div>
   );
 }
-
