@@ -1,164 +1,164 @@
-import { useRef } from 'react';
-import { PostContent } from '../types';
+import { useEffect, useRef, useState } from 'react';
+import twitterText from 'twitter-text';
+import { PostContent, SocialPlatform } from '../types';
+import { PLATFORMS } from '../constants/platforms';
 
 interface ContentEditorProps {
   content: PostContent;
+  text: string;
+  onTextChange: (text: string) => void;
   onChange: (content: PostContent) => void;
-  selectedPlatforms: string[];
-  onValidate: () => void;
+  selectedPlatforms: SocialPlatform[];
+  activePlatform: SocialPlatform | null;
+}
+
+function MediaPreview({ file, isVideo }: { file: File; isVideo: boolean }) {
+  const [source, setSource] = useState('');
+
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setSource(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+
+  if (isVideo) {
+    return <video src={source} controls aria-label={`Preview ${file.name}`} />;
+  }
+  return <img src={source} alt={file.name} />;
 }
 
 export default function ContentEditor({
   content,
+  text,
+  onTextChange,
   onChange,
   selectedPlatforms,
-  onValidate,
+  activePlatform,
 }: ContentEditorProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+  const activeConfig = activePlatform ? PLATFORMS[activePlatform] : null;
+  const textCount = activePlatform === 'twitter'
+    ? twitterText.parseTweet(text.normalize('NFC')).weightedLength
+    : text.length;
 
-  const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  function updateMedia(files: File[], mediaType: 'images' | 'videos') {
+    onChange({ ...content, [mediaType]: [...content[mediaType], ...files] });
+  }
+
+  function removeMedia(mediaType: 'images' | 'videos', index: number) {
     onChange({
       ...content,
-      text: e.target.value,
+      [mediaType]: content[mediaType].filter((_, itemIndex) => itemIndex !== index),
     });
-  };
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    onChange({
-      ...content,
-      images: [...content.images, ...files],
-    });
-  };
-
-  const handleVideoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    onChange({
-      ...content,
-      videos: [...content.videos, ...files],
-    });
-  };
-
-  const removeImage = (index: number) => {
-    onChange({
-      ...content,
-      images: content.images.filter((_, i) => i !== index),
-    });
-  };
-
-  const removeVideo = (index: number) => {
-    onChange({
-      ...content,
-      videos: content.videos.filter((_, i) => i !== index),
-    });
-  };
+  }
 
   return (
     <div className="content-editor">
-      <h3>Create Your Post</h3>
-      
-      <div className="editor-section">
-        <label htmlFor="post-text">Post Content</label>
-        <textarea
-          id="post-text"
-          className="text-input"
-          value={content.text}
-          onChange={handleTextChange}
-          placeholder="What's on your mind?"
-          rows={8}
-        />
-        <div className="char-count">{content.text.length} characters</div>
+      <label className="editor-label" htmlFor="post-text">
+        Post text
+        <span>{activeConfig ? `Optimized for ${activeConfig.name}` : 'Shared across channels'}</span>
+      </label>
+      <textarea
+        id="post-text"
+        className="text-input"
+        value={text}
+        onChange={(event) => onTextChange(event.target.value)}
+        placeholder="Share an idea, announcement, or story…"
+        rows={8}
+      />
+      <div className={`char-count ${activeConfig?.maxTextLength && textCount > activeConfig.maxTextLength ? 'over-limit' : ''}`}>
+        <span>{activePlatform === 'twitter' ? 'X weighted characters' : 'Characters'}</span>
+        <strong>
+          {textCount.toLocaleString()}
+          {activeConfig?.maxTextLength ? ` / ${activeConfig.maxTextLength.toLocaleString()}` : ''}
+        </strong>
       </div>
+      {activeConfig?.maxTextLength && textCount > activeConfig.maxTextLength && (
+        <p className="limit-message" role="alert">
+          This version is over the {activeConfig.name} limit. Shorten it before publishing; your copy won’t be cut automatically.
+        </p>
+      )}
 
-      <div className="editor-section">
-        <label>Media</label>
-        <div className="media-upload-buttons">
-          <button
-            type="button"
-            className="btn-upload"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            📷 Add Images
+      <div className="media-toolbar">
+        <div>
+          <strong>Media</strong>
+          <span>Add media to preview. Media publishing is not available yet.</span>
+        </div>
+        <div className="media-actions">
+          <button className="secondary-button" type="button" onClick={() => imageInputRef.current?.click()}>
+            <span aria-hidden="true">▧</span> Add images
+          </button>
+          <button className="secondary-button" type="button" onClick={() => videoInputRef.current?.click()}>
+            <span aria-hidden="true">▷</span> Add video
           </button>
           <input
-            ref={fileInputRef}
+            ref={imageInputRef}
+            className="visually-hidden"
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/gif,image/webp"
             multiple
-            onChange={handleImageUpload}
-            style={{ display: 'none' }}
+            onChange={(event) => {
+              updateMedia(Array.from(event.target.files ?? []), 'images');
+              event.target.value = '';
+            }}
+            aria-label="Choose images"
           />
-          
-          <button
-            type="button"
-            className="btn-upload"
-            onClick={() => videoInputRef.current?.click()}
-          >
-            🎥 Add Videos
-          </button>
           <input
             ref={videoInputRef}
+            className="visually-hidden"
             type="file"
             accept="video/*"
             multiple
-            onChange={handleVideoUpload}
-            style={{ display: 'none' }}
+            onChange={(event) => {
+              updateMedia(Array.from(event.target.files ?? []), 'videos');
+              event.target.value = '';
+            }}
+            aria-label="Choose videos"
           />
         </div>
-
-        {content.images.length > 0 && (
-          <div className="media-preview">
-            <h4>Images ({content.images.length})</h4>
-            <div className="media-grid">
-              {content.images.map((image, index) => (
-                <div key={index} className="media-item">
-                  <img
-                    src={URL.createObjectURL(image)}
-                    alt={`Preview ${index + 1}`}
-                  />
-                  <button
-                    className="btn-remove"
-                    onClick={() => removeImage(index)}
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {content.videos.length > 0 && (
-          <div className="media-preview">
-            <h4>Videos ({content.videos.length})</h4>
-            <div className="media-grid">
-              {content.videos.map((video, index) => (
-                <div key={index} className="media-item">
-                  <video
-                    src={URL.createObjectURL(video)}
-                    controls
-                    style={{ maxHeight: '150px' }}
-                  />
-                  <button
-                    className="btn-remove"
-                    onClick={() => removeVideo(index)}
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
-      {selectedPlatforms.length > 0 && (
-        <button className="btn-validate" onClick={onValidate}>
-          Validate for Selected Platforms
-        </button>
+      {(content.images.length > 0 || content.videos.length > 0) && (
+        <div className="media-grid" aria-label="Attached media">
+          {content.images.map((image, index) => (
+            <div className="media-item" key={`${image.name}-${image.lastModified}-${index}`}>
+              <MediaPreview file={image} isVideo={false} />
+              <button
+                className="media-remove"
+                type="button"
+                onClick={() => removeMedia('images', index)}
+                aria-label={`Remove ${image.name}`}
+              >
+                ×
+              </button>
+              <span className="media-name">{image.name}</span>
+            </div>
+          ))}
+          {content.videos.map((video, index) => (
+            <div className="media-item" key={`${video.name}-${video.lastModified}-${index}`}>
+              <MediaPreview file={video} isVideo />
+              <button
+                className="media-remove"
+                type="button"
+                onClick={() => removeMedia('videos', index)}
+                aria-label={`Remove ${video.name}`}
+              >
+                ×
+              </button>
+              <span className="media-name">{video.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="editor-hint">
+        <span aria-hidden="true">ⓘ</span>
+        Select a channel to customize its copy. Media attachments are preview-only and won’t be uploaded.
+      </div>
+      {selectedPlatforms.length === 0 && (
+        <div className="editor-hint">Connect and select a channel to see platform-specific checks.</div>
       )}
     </div>
   );
 }
-

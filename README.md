@@ -1,18 +1,24 @@
 # PostPilot - Open Source Social Media Posting App 🚀
 
-PostPilot is a powerful platform that allows you to post content to multiple social media platforms simultaneously. Write once, post everywhere!
+PostPilot is an open-source workspace for composing and tailoring posts for multiple social channels. Start with one idea, customize each channel's copy, review platform checks, and publish text-only posts where an adapter is configured.
 
 ## ✨ Features
 
-- **Multi-Platform Support**: Post to LinkedIn, Twitter/X, Facebook, Instagram, and TikTok
-- **Smart Content Validation**: Automatically validates and adapts your content for each platform's requirements
-- **OAuth Authentication**: Secure authentication for all supported platforms
-- **Media Support**: Upload images and videos with platform-specific handling
-- **Content Adaptation**: 
-  - Auto-threading for long Twitter posts
-  - Platform-specific media rules (e.g., LinkedIn: video OR images, not both)
-  - Character limit validation
-- **Beautiful UI**: Modern, responsive design
+- **Channel-specific copy**: Keep a shared starting point and customize the text for each selected channel
+- **Connected channel previews**: Review the account, copy, and checks before publishing
+- **Live validation**: Review platform length and media constraints before publishing
+- **X character counting**: Uses X's weighted character rules, including URL and Unicode handling
+- **OAuth state protection**: Provider callbacks validate a short-lived state cookie; X uses PKCE
+- **Responsive composer**: Preview attachments and review publishing readiness in one workspace
+
+## Current implementation status
+
+- Text publishing adapters are still prototypes and require verification against each provider's current API, app review, permissions, and account type before production use.
+- Image and video attachments are preview-only. Publishing is disabled when media is attached so files are not silently omitted.
+- Automatic X threading, scheduling, persistent drafts, and AI rewriting are not implemented. Over-limit copy is blocked rather than truncated or rewritten.
+- Instagram and TikTok require additional platform-specific publishing workflows; connecting an account does not mean every publishing format is available.
+
+Do not expose this prototype publicly or use it for production publishing. It does not yet provide application user accounts or tenant isolation, and every platform adapter still needs provider-specific implementation and review. OAuth tokens are encrypted at rest with `TOKEN_ENCRYPTION_KEY`.
 
 ## 🚀 Getting Started
 
@@ -39,7 +45,7 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env` and add your OAuth credentials for each platform you want to use.
+Generate a 32-byte key with `openssl rand -hex 32`, add it as `TOKEN_ENCRYPTION_KEY` in `.env`, then add OAuth credentials for the platforms you want to connect. Keep the key private and back it up securely; losing it makes saved social tokens unreadable.
 
 ### Getting OAuth Credentials
 
@@ -123,33 +129,30 @@ postpilot/
 2. **Create Content**: Write your post and upload media
 3. **Select Platforms**: Choose which platforms to post to
 4. **Validate**: System validates content against platform rules
-5. **Post**: Content is posted to all selected platforms
+5. **Review and publish**: Resolve validation errors, then publish text-only content to selected channels
 
 ## 🎯 Platform-Specific Rules
 
 ### LinkedIn
-- ✅ Long text supported
-- ✅ One video OR multiple images (not both)
-- ✅ No character limit
+- The composer currently enforces a 3,000-character text limit.
+- Organic multi-image posts use a separate platform format; media publishing is not yet enabled.
 
 ### Twitter/X
-- ✅ 280 character limit (free tier)
-- ✅ Auto-threading for long content
-- ✅ Up to 4 images or 1 video
+- The standard post limit is 280 weighted characters. URLs and some Unicode characters have special weights.
+- Over-limit text is blocked; threading is not yet implemented.
+- Media publishing is not yet enabled.
 
 ### Facebook
-- ✅ Flexible media support
-- ✅ Can combine video and images
-- ✅ No character limit
+- Publishing requires a Page destination and the appropriate Page access token and permissions.
+- Media publishing is not yet enabled.
 
 ### Instagram
-- ✅ Up to 10 images or 1 video
-- ✅ 2,200 character caption limit
-- ✅ Requires business account
+- Publishing requires an eligible professional account and a media-container workflow.
+- Media publishing is not yet enabled.
 
 ### TikTok
-- ✅ Video-only platform
-- ✅ 2,200 character description limit
+- Direct publishing depends on approved API scopes and app review.
+- Video publishing is not yet enabled.
 
 ## 🤝 Contributing
 

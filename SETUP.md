@@ -14,7 +14,13 @@
    cp .env.example .env
    ```
 
-   Edit `.env` and add your OAuth credentials.
+   Generate a 32-byte encryption key and set it in `.env`:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+   Copy the output to `TOKEN_ENCRYPTION_KEY`. Keep this key private and back it up securely; losing it makes saved social tokens unreadable. Then add the OAuth credentials for the platforms you want to connect.
 
 3. **Start Development Server**
 
@@ -91,11 +97,6 @@ You can test the UI without OAuth by:
 
 ## Production Deployment
 
-1. Set `NODE_ENV=production`
-2. Update `FRONTEND_URL` to your production domain
-3. Use strong `SESSION_SECRET`
-4. Set up HTTPS
-5. Update all OAuth callback URLs to production URLs
-6. Build: `npm run build && npm run build:server`
-7. Start: `npm start`
+This prototype does not yet have user accounts or tenant isolation. Do not expose it publicly or use it for production publishing.
 
+Before any production deployment, implement and review application authentication, user-scoped account storage, token refresh/revocation, and provider-specific publishing flows. For local testing, use HTTPS in deployed environments and protect `.env` and `TOKEN_ENCRYPTION_KEY` as secrets.

@@ -1,7 +1,6 @@
 import axios from 'axios';
 import FormData from 'form-data';
 import { Account } from '../database';
-import { config } from '../config';
 
 export interface PostResult {
   success: boolean;
@@ -9,6 +8,21 @@ export interface PostResult {
   postId?: string;
   error?: string;
   url?: string;
+}
+
+interface PlatformApiError {
+  detail?: string;
+  message?: string;
+  error?: string | { message?: string };
+}
+
+function getErrorMessage(error: unknown): string {
+  if (axios.isAxiosError<PlatformApiError>(error)) {
+    const data = error.response?.data;
+    if (typeof data?.error === 'string') return data.error;
+    return data?.message || data?.detail || data?.error?.message || error.message;
+  }
+  return error instanceof Error ? error.message : 'The platform request failed.';
 }
 
 export class PlatformService {
@@ -49,11 +63,11 @@ export class PlatformService {
         platform: 'linkedin',
         postId: response.data.id,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         success: false,
         platform: 'linkedin',
-        error: error.response?.data?.message || error.message,
+        error: getErrorMessage(error),
       };
     }
   }
@@ -68,8 +82,8 @@ export class PlatformService {
 
       // For Twitter, if content is too long, we'd need to create a thread
       // For now, we'll post a single tweet
-      const tweetData: any = {
-        text: content.text.substring(0, 280), // Twitter character limit
+      const tweetData = {
+        text: content.text,
       };
 
       // If there are images, we'd need to upload media first
@@ -86,11 +100,11 @@ export class PlatformService {
         postId: response.data.data.id,
         url: `https://twitter.com/i/web/status/${response.data.data.id}`,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         success: false,
         platform: 'twitter',
-        error: error.response?.data?.detail || error.message,
+        error: getErrorMessage(error),
       };
     }
   }
@@ -117,11 +131,11 @@ export class PlatformService {
         postId: response.data.id,
         url: `https://facebook.com/${response.data.id}`,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         success: false,
         platform: 'facebook',
-        error: error.response?.data?.error?.message || error.message,
+        error: getErrorMessage(error),
       };
     }
   }
@@ -130,7 +144,7 @@ export class PlatformService {
     try {
       // Instagram Graph API - Create Media Container then Publish
       // Instagram requires a business account and specific permissions
-      const mediaData: any = {
+      const mediaData = {
         access_token: account.access_token,
         caption: content.text,
       };
@@ -167,11 +181,11 @@ export class PlatformService {
         platform: 'instagram',
         error: 'Instagram requires at least one image',
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         success: false,
         platform: 'instagram',
-        error: error.response?.data?.error?.message || error.message,
+        error: getErrorMessage(error),
       };
     }
   }
@@ -195,11 +209,11 @@ export class PlatformService {
         platform: 'tiktok',
         error: 'TikTok API integration requires additional setup',
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
       return {
         success: false,
         platform: 'tiktok',
-        error: error.message,
+        error: getErrorMessage(error),
       };
     }
   }
@@ -229,4 +243,5 @@ export class PlatformService {
     }
   }
 }
+
 

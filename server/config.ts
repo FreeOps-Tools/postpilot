@@ -5,7 +5,7 @@ dotenv.config();
 export const config = {
   port: process.env.PORT || 3001,
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
-  sessionSecret: process.env.SESSION_SECRET || 'postpilot-secret-change-in-production',
+  tokenEncryptionKey: process.env.TOKEN_ENCRYPTION_KEY || '',
   
   // LinkedIn OAuth
   linkedin: {
@@ -42,4 +42,5 @@ export const config = {
     callbackUrl: process.env.TIKTOK_CALLBACK_URL || 'http://localhost:3001/auth/tiktok/callback',
   },
 };
+
 
